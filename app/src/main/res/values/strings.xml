@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Smooth Launcher</string>
+    <string name="search_hint">Search apps</string>
+    <string name="no_apps">No apps found</string>
+    <string name="loading">Loading apps…</string>
+</resources>

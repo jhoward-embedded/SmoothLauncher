@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Popcorn kernels -->
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M42.5,25.5a8.5,8.5 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M58.5,23.5a9,9 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M73,29a8,8 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M34.5,38a8,8 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M51,36.5a9,9 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M67,39a8.5,8.5 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M81,41a7,7 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M43,47a8,8 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M59,47.5a8.5,8.5 0 1,0 0.1,0z" />
+    <path
+        android:fillColor="#FFFFF4CF"
+        android:pathData="M74,49a7.5,7.5 0 1,0 0.1,0z" />
+
+    <!-- Bowl -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M28,54L80,54L74,79C73.2,82.5 70,85 66.5,85L41.5,85C38,85 34.8,82.5 34,79Z" />
+    <path
+        android:fillColor="#FFFFD54F"
+        android:pathData="M28,54L80,54L79,60L29,60Z" />
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M39,60L45,60L43,79L37,79Z" />
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M52,60L58,60L57,79L51,79Z" />
+    <path
+        android:fillColor="#FFE53935"
+        android:pathData="M65,60L71,60L70,79L64,79Z" />
+</vector>

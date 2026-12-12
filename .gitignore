@@ -1,0 +1,19 @@
+# Rust build output
+/target/
+
+# Gradle / Android build output
+.gradle/
+build/
+app/build/
+
+# Native libraries built by build.ps1 (cargo ndk) — rebuild locally
+app/jniLibs/
+
+# Local machine config
+local.properties
+
+# IDE / OS noise
+.idea/
+*.iml
+.DS_Store
+Thumbs.db
