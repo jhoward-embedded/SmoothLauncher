@@ -79,6 +79,59 @@ Settings → Apps → Default apps → Home app, or:
 & $adb shell cmd role remove-role-holder android.app.role.HOME com.smoothlauncher.app
 ```
 
+## Android TV (flatscreen TV + streaming dongle)
+
+The same APK runs on Android TV / Google TV dongles (Chromecast with
+Google TV, Mi TV Stick, NVIDIA Shield, most Android TV boxes). At
+runtime it detects Leanback (`FEATURE_LEANBACK` / TV uiMode) and
+switches to a 10-foot UI — no separate build:
+
+- Overscan-safe 48dp margins, fixed 5-column grid, 88dp icons
+- Visible D-pad focus ring (the phone layout's selector is transparent)
+- D-pad navigation: arrows move, OK/Enter launches, **up** from the top
+  row focuses search, **down** from search returns to the grid,
+  **Back** clears search, then relinquishes focus search → grid
+- TV-only apps are enumerated too: both `LAUNCHER` and
+  `LEANBACK_LAUNCHER` activities are listed (leanback entry preferred
+  on TV), and TV entries launch via their leanback component
+- 192px icons instead of 96px, sized for TV densities
+
+### Install on the dongle
+
+Dongle menus differ; on Chromecast with Google TV go to
+Settings → Device Preferences → Developer options → enable
+**Network debugging** (shows its IP), then from your PC:
+
+```powershell
+$adb = "C:\Users\Ward\AppData\Local\Android\Sdk\platform-tools\adb.exe"
+& $adb connect <dongle-ip>:5555
+& $adb install -r app\build\outputs\apk\release\app-release.apk
+# Launch it once via remote-less adb:
+& $adb shell am start -n com.smoothlauncher.app/.MainActivity
+```
+
+To make it the Home app, try the HOME role first
+(Settings → Apps → Default apps → Home app on some builds):
+
+```powershell
+& $adb shell cmd role add-role-holder android.app.role.HOME com.smoothlauncher.app 0
+& $adb shell am start -a android.intent.action.MAIN -c android.intent.category.LEANBACK_LAUNCHER
+```
+
+After that the remote's Home button opens SmoothLauncher. Switch
+back by clearing the default home app in Settings, or:
+
+```powershell
+& $adb shell cmd role remove-role-holder android.app.role.HOME com.smoothlauncher.app
+```
+
+**Fire TV Stick caveat:** Fire OS is a fork, not Android TV — it has
+no Leanback home role and Amazon's UI intercepts the Home button.
+SmoothLauncher still sideloads and runs there (launch it from
+Settings → Applications → Manage installed apps, or via adb), and
+its TV layout applies, but it can't fully replace the Fire TV home
+screen without root. Any real Android TV / Google TV dongle works.
+
 ## Rust tests
 
 ```powershell

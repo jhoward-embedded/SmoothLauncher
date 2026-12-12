@@ -10,6 +10,13 @@
         android:name="android.hardware.touchscreen"
         android:required="false" />
 
+    <!-- Same APK runs on phones and Android TV dongles. Both features are
+         optional so neither device class is excluded; MainActivity picks
+         the TV layout at runtime when Leanback is present. -->
+    <uses-feature
+        android:name="android.software.leanback"
+        android:required="false" />
+
     <supports-screens
         android:anyDensity="true"
         android:largeScreens="true"
@@ -19,6 +26,7 @@
 
     <application
         android:allowBackup="false"
+        android:banner="@drawable/tv_banner"
         android:hardwareAccelerated="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
@@ -38,6 +46,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.HOME" />
                 <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
                 <category android:name="android.intent.category.MONKEY" />
             </intent-filter>
             <intent-filter>

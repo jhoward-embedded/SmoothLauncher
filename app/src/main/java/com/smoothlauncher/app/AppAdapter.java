@@ -31,6 +31,8 @@ final class AppAdapter extends BaseAdapter {
     private final LayoutInflater inflater;
     private final IconCache iconCache;
     private final ExecutorService iconPool;
+    private final int itemLayoutRes;
+    private final int iconPx;
 
     /** Full sorted index, mirrors the Rust index order. */
     private List<AppInfo> all = new ArrayList<>();
@@ -47,9 +49,15 @@ final class AppAdapter extends BaseAdapter {
     };
 
     AppAdapter(Context context) {
+        this(context, R.layout.item_app, 96);
+    }
+
+    AppAdapter(Context context, int itemLayoutRes, int iconPx) {
         this.context = context;
         this.inflater = LayoutInflater.from(context);
         this.iconCache = new IconCache();
+        this.itemLayoutRes = itemLayoutRes;
+        this.iconPx = iconPx;
         // 2 threads: enough to keep up with flings, cheap enough to leave
         // cores free for the emulator's renderer.
         this.iconPool = Executors.newFixedThreadPool(2);
@@ -105,7 +113,7 @@ final class AppAdapter extends BaseAdapter {
         ViewHolder holder;
         View view;
         if (convertView == null) {
-            view = inflater.inflate(R.layout.item_app, parent, false);
+            view = inflater.inflate(itemLayoutRes, parent, false);
             holder = new ViewHolder();
             holder.icon = view.findViewById(R.id.app_icon);
             holder.label = view.findViewById(R.id.app_label);
@@ -151,7 +159,7 @@ final class AppAdapter extends BaseAdapter {
             public void run() {
                 Drawable loaded;
                 try {
-                    loaded = IconCache.loadDownscaled(context, app);
+                    loaded = IconCache.loadDownscaled(context, app, iconPx);
                 } catch (Throwable t) {
                     loaded = null;
                 }

@@ -28,6 +28,9 @@ final class AppInfo {
     Intent launchIntent() {
         Intent intent = new Intent(Intent.ACTION_MAIN);
         intent.addCategory(Intent.CATEGORY_LAUNCHER);
+        // TV-only apps declare LEANBACK_LAUNCHER instead of LAUNCHER; the
+        // explicit component makes this category harmless on phones.
+        intent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
         intent.setComponent(component());
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);
         return intent;

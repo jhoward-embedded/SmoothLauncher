@@ -1,6 +1,7 @@
 package com.smoothlauncher.app;
 
 import android.app.Activity;
+import android.app.UiModeManager;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -8,6 +9,7 @@ import android.content.IntentFilter;
 import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
+import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -28,8 +30,10 @@ import android.widget.Toast;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -52,6 +56,11 @@ public final class MainActivity extends Activity {
     private static final String TAG = "SmoothLauncher";
     private static final long SEARCH_DEBOUNCE_MS = 120;
     private static final long PACKAGE_RELOAD_DEBOUNCE_MS = 300;
+    /** TV cells are 88dp; at TV densities that needs ~192px source icons. */
+    private static final int TV_ICON_PX = 192;
+
+    /** True on Android TV / Google TV dongles; selects the TV layout + D-pad paths. */
+    private boolean isTv;
 
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private final ExecutorService background = Executors.newSingleThreadExecutor();
@@ -81,14 +90,28 @@ public final class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
+        isTv = detectTelevision();
+        setContentView(isTv ? R.layout.activity_main_tv : R.layout.activity_main);
 
         grid = findViewById(R.id.app_grid);
         searchBox = findViewById(R.id.search_box);
         emptyText = findViewById(R.id.empty_text);
         spinner = findViewById(R.id.loading_spinner);
 
-        adapter = new AppAdapter(this);
+        adapter = new AppAdapter(this,
+                isTv ? R.layout.item_app_tv : R.layout.item_app,
+                isTv ? TV_ICON_PX : 96);
+        if (isTv) {
+            // Remote-first: land focus on the grid; D-pad up reaches search.
+            grid.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (getCurrentFocus() == null) {
+                        grid.requestFocus();
+                    }
+                }
+            });
+        }
         grid.setAdapter(adapter);
         grid.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
@@ -129,6 +152,58 @@ public final class MainActivity extends Activity {
         loadApps();
     }
 
+    private boolean detectTelevision() {
+        PackageManager pm = getPackageManager();
+        if (pm != null && pm.hasSystemFeature(PackageManager.FEATURE_LEANBACK)) {
+            return true;
+        }
+        UiModeManager uimm = (UiModeManager) getSystemService(UI_MODE_SERVICE);
+        return uimm != null
+                && uimm.getCurrentModeType() == Configuration.UI_MODE_TYPE_TELEVISION;
+    }
+
+    /**
+     * TV focus hand-off between the grid and the search box. GridView owns
+     * left/right/up/down selection inside the grid, but it has no notion of
+     * leaving the grid upward into the search box, so D-pad up from the top
+     * row focuses search (bringing up the on-screen keyboard), and D-pad
+     * down from search returns to the grid.
+     */
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        if (isTv && event.getAction() == KeyEvent.ACTION_DOWN) {
+            View focus = getCurrentFocus();
+            if (focus == grid && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_UP) {
+                int cols = grid.getNumColumns();
+                // numColumns is 5 in the TV layout; fall back to 1 defensively.
+                if (grid.getSelectedItemPosition() < Math.max(1, cols)) {
+                    searchBox.requestFocus();
+                    searchBox.setSelection(searchBox.getText().length());
+                    return true;
+                }
+            } else if (focus == searchBox && event.getKeyCode() == KeyEvent.KEYCODE_DPAD_DOWN
+                    && !isKeyboardShown()) {
+                // When the on-screen keyboard is up, D-pad down belongs to
+                // the IME (moving between key rows); only leave search for
+                // the grid once the keyboard is hidden.
+                grid.requestFocus();
+                if (grid.getSelectedItemPosition() < 0) {
+                    grid.setSelection(0);
+                }
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+
+    /** Heuristic (pre-API-30 compatible): visible frame shrinks when the IME is up. */
+    private boolean isKeyboardShown() {
+        android.graphics.Rect rect = new android.graphics.Rect();
+        getWindow().getDecorView().getWindowVisibleDisplayFrame(rect);
+        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+        return screenHeight > 0 && (screenHeight - rect.bottom) > screenHeight / 6;
+    }
+
     /** Pressing Home on the running (singleTask) launcher resets the screen. */
     @Override
     protected void onNewIntent(Intent intent) {
@@ -142,6 +217,11 @@ public final class MainActivity extends Activity {
     public void onBackPressed() {
         if (searchBox != null && searchBox.getText().length() > 0) {
             resetHomeState();
+        } else if (isTv && getCurrentFocus() == searchBox) {
+            grid.requestFocus(); // Back out of search onto the grid first.
+        } else if (isTv) {
+            // Home screen on TV: nowhere to go back to; swallow instead of
+            // finishing the launcher activity.
         } else {
             super.onBackPressed();
         }
@@ -154,7 +234,13 @@ public final class MainActivity extends Activity {
         mainHandler.removeCallbacks(searchRunnable);
         searchBox.setText("");
         mainHandler.removeCallbacks(searchRunnable); // setText re-posts via the watcher
-        searchBox.clearFocus();
+        if (isTv) {
+            if (grid != null) {
+                grid.requestFocus();
+            }
+        } else {
+            searchBox.clearFocus();
+        }
         hideKeyboard();
         if (grid != null) {
             grid.setSelectionFromTop(0, 0);
@@ -214,6 +300,9 @@ public final class MainActivity extends Activity {
                         spinner.setVisibility(View.GONE);
                         adapter.setAll(sorted);
                         updateEmptyState();
+                        if (isTv && getCurrentFocus() == null) {
+                            grid.requestFocus();
+                        }
                         // Re-apply any query typed while loading.
                         runSearch();
                     }
@@ -225,18 +314,32 @@ public final class MainActivity extends Activity {
     /** Enumerate launchable apps. Background thread only — this is slow. */
     private List<AppInfo> enumerateApps() {
         PackageManager pm = getPackageManager();
+        // TV apps (Netflix, YouTube TV, ...) declare LEANBACK_LAUNCHER, often
+        // without LAUNCHER; phone-only apps do the reverse. Query both and
+        // dedupe by component so either kind of device shows everything.
+        List<ResolveInfo> resolved = new ArrayList<>();
         Intent intent = new Intent(Intent.ACTION_MAIN);
         intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> resolved = pm.queryIntentActivities(intent, 0);
+        Intent leanbackIntent = new Intent(Intent.ACTION_MAIN);
+        leanbackIntent.addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
+        // Query order decides which component wins the dedupe for apps that
+        // declare both: the leanback entry on TV, the phone entry elsewhere.
+        Intent[] queries = isTv
+                ? new Intent[]{leanbackIntent, intent}
+                : new Intent[]{intent, leanbackIntent};
+        for (Intent query : queries) {
+            resolved.addAll(pm.queryIntentActivities(query, 0));
+        }
 
         List<AppInfo> apps = new ArrayList<>(resolved.size());
+        Set<String> seen = new HashSet<>();
         for (ResolveInfo info : resolved) {
             if (info.activityInfo == null) {
                 continue;
             }
             String pkg = info.activityInfo.packageName;
             String cls = info.activityInfo.name;
-            if (pkg == null || cls == null) {
+            if (pkg == null || cls == null || !seen.add(pkg + "/" + cls)) {
                 continue;
             }
             // Skip ourselves so the drawer doesn't list the launcher.
@@ -374,9 +477,17 @@ public final class MainActivity extends Activity {
         // Prefer PackageManager's canonical launch intent (handles
         // activity-aliases correctly); fall back to the explicit component
         // we enumerated at load time.
-        Intent intent = getPackageManager().getLaunchIntentForPackage(app.packageName);
-        if (intent == null) {
+        Intent intent;
+        if (isTv) {
+            // Prefer the enumerated (leanback) component: for TV-only apps
+            // getLaunchIntentForPackage() returns null, and for dual apps it
+            // returns the phone activity, which is the wrong entry point.
             intent = app.launchIntent();
+        } else {
+            intent = getPackageManager().getLaunchIntentForPackage(app.packageName);
+            if (intent == null) {
+                intent = app.launchIntent();
+            }
         }
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED);

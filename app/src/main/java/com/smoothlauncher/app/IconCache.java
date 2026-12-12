@@ -56,6 +56,12 @@ final class IconCache {
      * Returns null if the app vanished between enumeration and load.
      */
     static Drawable loadDownscaled(Context context, AppInfo app) {
+        return loadDownscaled(context, app, ICON_PX);
+    }
+
+    /** @param iconPx target size; TV cells need ~192px (88dp at TV density). */
+    static Drawable loadDownscaled(Context context, AppInfo app, int iconPx) {
+        int size = Math.max(1, iconPx);
         try {
             PackageManager pm = context.getPackageManager();
             Drawable raw = pm.getActivityIcon(app.component());
@@ -67,13 +73,13 @@ final class IconCache {
             }
             if (raw instanceof BitmapDrawable) {
                 Bitmap bmp = ((BitmapDrawable) raw).getBitmap();
-                if (bmp != null && bmp.getWidth() <= ICON_PX && bmp.getHeight() <= ICON_PX) {
+                if (bmp != null && bmp.getWidth() <= size && bmp.getHeight() <= size) {
                     return raw;
                 }
             }
-            Bitmap scaled = Bitmap.createBitmap(ICON_PX, ICON_PX, Bitmap.Config.ARGB_8888);
+            Bitmap scaled = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
             Canvas canvas = new Canvas(scaled);
-            raw.setBounds(0, 0, ICON_PX, ICON_PX);
+            raw.setBounds(0, 0, size, size);
             raw.draw(canvas);
             return new BitmapDrawable(context.getResources(), scaled);
         } catch (Exception e) {
